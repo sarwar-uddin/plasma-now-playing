@@ -39,6 +39,7 @@ PlasmoidItem {
         apiBase: Plasmoid.configuration.listenBrainzApi
         localOnlyPlayers: Plasmoid.configuration.localOnlyPlayers
         ignoredPlayers: Plasmoid.configuration.ignoredPlayers
+        musicChannels: Plasmoid.configuration.musicChannels
     }
     readonly property var engine: scrobbler    // the pages have their own "scrobbler" property
     property int page: 0    // 0 = now, 1 = history, 2 = stats
@@ -352,13 +353,31 @@ PlasmoidItem {
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
-                PC3.Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    visible: text.length > 0
-                    text: scrobbler.ignored ? i18n("Not recorded (ignored player)") : root.scrobbleText()
-                    color: scrobbler.scrobbled ? root.crimson : root.dim
-                    font: Kirigami.Theme.smallFont
-                    opacity: 0.85
+                    visible: statusLabel.text.length > 0 || musicButton.visible
+                    spacing: Kirigami.Units.smallSpacing
+                    PC3.Label {
+                        id: statusLabel
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        text: scrobbler.ignored ? i18n("Not recorded (ignored player)")
+                            : scrobbler.video ? i18n("Not recorded (doesn't look like music)")
+                            : root.scrobbleText()
+                        color: scrobbler.scrobbled ? root.crimson : root.dim
+                        font: Kirigami.Theme.smallFont
+                        opacity: 0.85
+                    }
+                    PC3.ToolButton {
+                        id: musicButton
+                        visible: scrobbler.video && root.artist !== ""
+                        text: i18n("It's music")
+                        font: Kirigami.Theme.smallFont
+                        PC3.ToolTip.text: i18n("Always count %1 as music", root.artist)
+                        PC3.ToolTip.visible: hovered
+                        onClicked: Plasmoid.configuration.musicChannels =
+                            [Plasmoid.configuration.musicChannels, root.artist].filter(s => s.trim()).join(", ")
+                    }
                 }
 
                 Item { Layout.fillHeight: true }

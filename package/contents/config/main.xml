@@ -36,5 +36,9 @@
       <label>Players that are never recorded (comma separated)</label>
       <default></default>
     </entry>
+    <entry name="musicChannels" type="String">
+      <label>Artists or channels whose plays in a browser or video app always count as music (comma separated)</label>
+      <default></default>
+    </entry>
   </group>
 </kcfg>

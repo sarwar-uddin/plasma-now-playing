@@ -16,6 +16,7 @@ Item {
     property string apiBase: "https://api.listenbrainz.org"
     property string localOnlyPlayers: ""
     property string ignoredPlayers: ""
+    property string musicChannels: ""
 
     readonly property bool hasPlayer: player !== null && player !== undefined
     readonly property bool playing: hasPlayer && player.playbackStatus === Mpris.PlaybackStatus.Playing
@@ -27,6 +28,15 @@ Item {
     readonly property real lengthSec: hasPlayer ? (player.length || 0) / 1e6 : 0
 
     readonly property bool ignored: S.matchesAny(ignoredPlayers, identity, desktopEntry)
+    // browsers, the YouTube app, video players: only music-looking plays count
+    property var knownArtists: ({})
+    readonly property var musicSet: {
+        const o = Object.assign({}, knownArtists)
+        for (const c of musicChannels.split(",")) if (S.artistKey(c)) o[S.artistKey(c)] = true
+        return o
+    }
+    readonly property bool video: hasPlayer && track !== "" && S.isMixedPlayer(identity, desktopEntry)
+                                  && !S.looksLikeMusic({ artist: artist, track: track, album: album }, musicSet)
     readonly property bool uploads: listenBrainz && token.length > 0
                                     && !S.matchesAny(localOnlyPlayers, identity, desktopEntry)
 
@@ -36,7 +46,7 @@ Item {
     property real played: 0
     property real need: -1          // seconds needed, -1 = never counts
     property bool scrobbled: false
-    readonly property bool eligible: key !== "" && need > 0 && !ignored && artist !== ""
+    readonly property bool eligible: key !== "" && need > 0 && !ignored && !video && artist !== ""
     readonly property real progress: eligible ? Math.min(1, played / need) : 0
 
     // ---- service state ---------------------------------------------------
@@ -136,6 +146,7 @@ Item {
         const status = uploads ? queued : localOnly
         exec("INSERT INTO listens (ts, artist, track, album, duration, player, played, status) VALUES (?,?,?,?,?,?,?,?)",
              [startTs, artist, track, album, lengthSec, identity, Math.round(played), status])
+        learnArtist(artist, album, identity, desktopEntry)
         revision++
         refreshPending()
         if (status === queued) flush()
@@ -154,7 +165,7 @@ Item {
     }
 
     function nowPlaying() {
-        if (!uploads || ignored || artist === "") return
+        if (!uploads || ignored || video || artist === "") return
         post("/1/submit-listens", S.listenPayload("playing_now", [{ artist: artist, track: track, album: album, durationSec: lengthSec, player: identity }]), () => {})
     }
 
@@ -214,7 +225,23 @@ Item {
             tracks: query("SELECT track AS name, artist, COUNT(*) AS n FROM listens WHERE ts >= ? GROUP BY track, artist ORDER BY n DESC, MAX(ts) DESC LIMIT 5", [week])
         }
     }
+    // Artists heard as real music (album tags, a "- Topic"/VEVO channel or a
+    // dedicated music player) let their plain uploads in a browser count too.
+    function learnArtist(a, alb, ident, entry) {
+        if (!S.norm(alb) && !/(\s-\s*topic|vevo)$/i.test(S.norm(a)) && S.isMixedPlayer(ident, entry)) return false
+        const k = S.artistKey(a)
+        if (!k || knownArtists[k]) return false
+        knownArtists[k] = true
+        return true
+    }
+    function loadKnownArtists() {
+        for (const r of query("SELECT DISTINCT artist, album, player FROM listens"))
+            learnArtist(r.artist, r.album, r.player, "")
+        knownArtistsChanged()
+    }
+
     Component.onCompleted: {
+        loadKnownArtists()
         refreshPending()
         evaluate()
         Qt.callLater(flush)

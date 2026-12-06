@@ -76,4 +76,28 @@ t("fmtMinutes", () => {
     assert.equal(S.fmtMinutes(59 * 60), "59 min")
     assert.equal(S.fmtMinutes(125 * 60), "2 h 05 m")
 })
+t("looksLikeMusic", () => {
+    const known = { "radiohead": true, "opeth": true }
+    const m = (artist, track, album) => S.looksLikeMusic({ artist, track, album }, known)
+    assert.ok(m("David Bowie", "Low", "Low"))                       // has album
+    assert.ok(m("Iron Maiden - Topic", "Empire of the Clouds", ""))
+    assert.ok(m("CypressHillVEVO", "Cypress Hill - Insane In The Brain", ""))
+    assert.ok(m("Creed", "One Last Breath (Official HD Music Video)", ""))
+    assert.ok(m("Porcupine Tree", "Blackest Eyes (Visualiser)", ""))
+    assert.ok(m("Black Metal Promotion", "Gris - Il Était Une Forêt... (Full Album)", ""))
+    assert.ok(m("Opeth", "Isolation Years", ""))                    // known artist
+    assert.ok(m("Some Channel", "Radiohead - Paranoid Android", "")) // known artist in title
+    assert.ok(!m("Johnny Harris", "The REAL reason the ocean is rising", ""))
+    assert.ok(!m("MrBeast Gaming", "GTA 6 Without Breaking Any Laws!", ""))
+    assert.ok(!m("Glenn Quagmire", "Family Guy - Stewie Gets a job", ""))
+    assert.ok(!m("Computerphile", "Bank Encryption is Not Broken! - Computerphile", ""))
+})
+t("isMixedPlayer", () => {
+    assert.ok(S.isMixedPlayer("Firefox", "firefox"))
+    assert.ok(S.isMixedPlayer("YouTube - realme C30", ""))
+    assert.ok(!S.isMixedPlayer("YouTube Music - realme C30", ""))
+    assert.ok(!S.isMixedPlayer("Strawberry", "org.strawberrymusicplayer.strawberry"))
+    assert.equal(S.artistKey("Iron Maiden - Topic"), "iron maiden")
+})
+
 console.log(`ok — ${n} tests`)

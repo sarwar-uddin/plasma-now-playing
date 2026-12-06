@@ -9,6 +9,7 @@ KCM.SimpleKCM {
     property alias cfg_listenBrainzToken: tokenField.text
     property alias cfg_localOnlyPlayers: localField.text
     property alias cfg_ignoredPlayers: ignoreField.text
+    property alias cfg_musicChannels: musicField.text
     property string cfg_listenBrainzApi
 
     property string checkResult: ""
@@ -99,6 +100,19 @@ KCM.SimpleKCM {
             opacity: 0.7
             font: Kirigami.Theme.smallFont
             text: i18n("Comma separated. Matched against the player's name, ignoring case.")
+        }
+        QQC2.TextField {
+            id: musicField
+            Kirigami.FormData.label: i18n("Music channels:")
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+            placeholderText: i18n("e.g. AstronautJ, Seven Hip-Hop")
+        }
+        QQC2.Label {
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+            wrapMode: Text.WordWrap
+            opacity: 0.7
+            font: Kirigami.Theme.smallFont
+            text: i18n("Browsers, the YouTube app and video players only record plays that look like music: an album, a \"- Topic\" or VEVO channel, words like \"Official Video\", or an artist you already listen to. Videos are shown but never saved. Channels listed here always count.")
         }
     }
 }
